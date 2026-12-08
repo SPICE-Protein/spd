@@ -153,7 +153,29 @@
 		}
 	});
 
-	const visible = $derived(visibleNodes(walk.nodes));
+	let relationFilter = $state('');
+	const relationTypes = $derived.by(() => {
+		const set = new Set<string>();
+		for (const e of walk.edges) {
+			if (e.relation) set.add(e.relation);
+		}
+		return [...set].sort();
+	});
+	const filteredWalk = $derived.by<WalkState>(() => {
+		if (!relationFilter) return walk;
+		const edges = walk.edges.filter((e) => e.relation === relationFilter);
+		const keep = new Set<string>();
+		if (walk.nodes[0]) keep.add(walk.nodes[0].key);
+		for (const e of edges) {
+			keep.add(e.from);
+			keep.add(e.to);
+		}
+		return {
+			nodes: walk.nodes.filter((n) => keep.has(n.key)),
+			edges
+		};
+	});
+	const visible = $derived(visibleNodes(filteredWalk.nodes));
 	const maxDepthShown = $derived(visible.reduce((acc, n) => Math.max(acc, n.depth), 0));
 </script>
 
@@ -163,7 +185,7 @@
 
 <div class="mx-auto max-w-7xl space-y-4 p-4">
 	<header class="space-y-1">
-		<h1 class="font-heading text-xl font-semibold">{tr('map_title')}</h1>
+		<h1 class="font-heading text-2xl font-bold">{tr('map_title')}</h1>
 		<p class="max-w-3xl text-sm text-muted-foreground">{tr('map_intro')}</p>
 	</header>
 
@@ -220,8 +242,33 @@
 			<span>{tr('map_click_hint')}</span>
 		</div>
 
+		{#if relationTypes.length > 1}
+			<div class="flex flex-wrap items-center gap-1.5 text-xs">
+				<button
+					type="button"
+					class="rounded-none border px-2 py-0.5 {relationFilter === ''
+						? 'border-foreground bg-muted text-foreground'
+						: 'border-border text-muted-foreground hover:bg-muted'}"
+					onclick={() => (relationFilter = '')}
+				>
+					{tr('map_filter_all')}
+				</button>
+				{#each relationTypes as rel (rel)}
+					<button
+						type="button"
+						class="rounded-none border px-2 py-0.5 {relationFilter === rel
+							? 'border-foreground bg-muted text-foreground'
+							: 'border-border text-muted-foreground hover:bg-muted'}"
+						onclick={() => (relationFilter = relationFilter === rel ? '' : rel)}
+					>
+						{rel}
+					</button>
+				{/each}
+			</div>
+		{/if}
+
 		<MapCanvas
-			{walk}
+			walk={filteredWalk}
 			{pinned}
 			{fitToken}
 			onToggle={(key) => void expand(key)}

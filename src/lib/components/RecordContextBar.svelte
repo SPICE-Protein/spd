@@ -9,6 +9,7 @@
 	import { fmtTime } from '$lib/format';
 	import { market } from '$lib/state/market.svelte';
 	import { toastOk } from '$lib/state/toast.svelte';
+	import { mapHref } from '$lib/graph/start';
 	import Badge from './Badge.svelte';
 	import Button from './Button.svelte';
 
@@ -91,6 +92,7 @@
 	});
 
 	const searchHref = $derived(`/search?q=${encodeURIComponent(name)}`);
+	const openMapHref = $derived(entityType && entityId ? mapHref({ type: entityType, id: entityId }) : '');
 
 	function toggleMarket() {
 		const wasSaved = inMarket;
@@ -129,6 +131,9 @@
 	{/if}
 
 	<div class="ml-auto flex flex-wrap items-center gap-1">
+		{#if openMapHref}
+			<Button size="xs" variant="ghost" href={openMapHref}>{tr('ctx_map')}</Button>
+		{/if}
 		{#if queryHref}
 			<Button size="xs" variant="ghost" href={queryHref}>{tr('ctx_query')}</Button>
 		{/if}

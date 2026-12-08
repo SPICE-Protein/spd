@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { firstArray } from '$lib/api/client';
 	import { session } from '$lib/state/session.svelte';
-	import { tr, enumLabel } from '$lib/i18n';
+	import { tr, enumLabel, fieldLabel } from '$lib/i18n';
 	import { toastOk, toastErr } from '$lib/state/toast.svelte';
 	import { displayRecordName, fmtTime } from '$lib/format';
 	import DataTable from './DataTable.svelte';
 	import type { Column } from './table';
 	import Button from './Button.svelte';
+	import Input from './Input.svelte';
 	import PageTools from './PageTools.svelte';
 	import Dialog from './Dialog.svelte';
 	import FormFields from './FormFields.svelte';
@@ -48,6 +49,30 @@
 	let loading = $state(true);
 	let error = $state('');
 	const selected = new SvelteSet<string>();
+	let filterText = $state('');
+	let showCompare = $state(false);
+
+	const filteredRows = $derived.by(() => {
+		const q = filterText.trim().toLowerCase();
+		if (!q) return rows;
+		return rows.filter((r) =>
+			config.columns.some((c) => {
+				const v = valueOf(r, c.key);
+				return v != null && String(v).toLowerCase().includes(q);
+			}) || idOf(r).toLowerCase().includes(q)
+		);
+	});
+
+	const compareKeys = $derived.by(() => {
+		if (selectedRows.length === 0) return [];
+		const seen = new Set<string>(config.columns.map((c) => c.key));
+		for (const r of selectedRows) {
+			for (const [k, v] of Object.entries(r)) {
+				if (v === null || typeof v !== 'object') seen.add(k);
+			}
+		}
+		return [...seen];
+	});
 
 	async function load() {
 		loading = true;
@@ -309,11 +334,33 @@
 		<!-- The table stays unmounted after a failed load: an empty grid with
 		     "no records" next to the error reads as "the catalog is empty". -->
 
+		{#if rows.length > 0}
+			<div class="flex flex-wrap items-center gap-2">
+				<Input
+					name="catalog_filter"
+					type="search"
+					bind:value={filterText}
+					placeholder={tr('table_filter_placeholder')}
+					class="h-8 w-full max-w-xs"
+				/>
+				{#if filterText.trim()}
+					<span class="text-xs text-muted-foreground tabular-nums">
+						{tr('table_filtered_count', { shown: filteredRows.length, total: rows.length })}
+					</span>
+				{/if}
+			</div>
+		{/if}
+
 		{#if selected.size > 0}
 			<div
 				class="flex flex-wrap items-center gap-2 border border-foreground/10 bg-muted/30 px-2.5 py-1.5 text-xs"
 			>
 				<span class="font-medium">{tr('catalog_selected', { n: selected.size })}</span>
+				{#if selected.size >= 2 && selected.size <= 4}
+					<Button size="xs" onclick={() => (showCompare = true)}
+						>{tr('catalog_compare', { n: selected.size })}</Button
+					>
+				{/if}
 				<Button size="xs" variant="outline" onclick={() => exportSelected('csv')}
 					>{tr('catalog_export_selected')}</Button
 				>
@@ -329,7 +376,7 @@
 			</div>
 		{/if}
 		<DataTable
-			{rows}
+			rows={filteredRows}
 			{columns}
 			hrefFor={(r) => `/${config.route}/${idOf(r)}`}
 			selectable
@@ -370,6 +417,52 @@
 			<Button onclick={create} disabled={saving}>{tr('common_create')}</Button>
 		</div>
 	</div>
+</Dialog>
+
+<Dialog bind:open={showCompare} title={tr('catalog_compare_title')} width="max-w-5xl">
+	{#if selectedRows.length < 2 || selectedRows.length > 4}
+		<p class="text-sm text-muted-foreground">{tr('catalog_compare_hint')}</p>
+	{:else}
+		<div class="max-h-[70vh] overflow-auto">
+			<table class="w-full border-collapse text-xs">
+				<thead class="sticky top-0 bg-muted">
+					<tr class="border-b">
+						<th class="p-2 text-left font-medium text-muted-foreground">{tr('catalog_compare_field')}</th>
+						{#each selectedRows as r (idOf(r))}
+							<th class="p-2 text-left font-medium">
+								<a class="text-primary hover:underline" href={`/${config.route}/${idOf(r)}`}>
+									{String(r.name ?? r.title ?? r.preferredName ?? idOf(r))}
+								</a>
+							</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each compareKeys as key (key)}
+						<tr class="border-b align-top">
+							<td class="p-2 font-medium text-muted-foreground whitespace-nowrap">{fieldLabel(key)}</td>
+							{#each selectedRows as r (idOf(r))}
+								{@const v = valueOf(r, key)}
+								<td class="p-2 break-words">
+									{#if v === null || v === undefined || v === ''}
+										<span class="text-muted-foreground">—</span>
+									{:else if key.endsWith('At') && typeof v === 'number'}
+										{fmtTime(v)}
+									{:else if typeof v === 'boolean'}
+										{v ? tr('common_yes') : tr('common_no')}
+									{:else if typeof v === 'object'}
+										<code class="font-mono text-[11px]">{JSON.stringify(v)}</code>
+									{:else}
+										{String(v)}
+									{/if}
+								</td>
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
 </Dialog>
 
 <svelte:head><title>{config.title} · SPD</title></svelte:head>

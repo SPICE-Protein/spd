@@ -80,10 +80,10 @@
 			<Button type="submit">{tr('nav_search')}</Button>
 		</form>
 		<!-- example queries: a first-time visitor's real problem is not knowing what to type -->
-		<div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-			<span class="text-muted-foreground">{tr('home_try_label')}</span>
+		<div class="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs sm:gap-2">
+			<span class="w-full text-muted-foreground sm:w-auto">{tr('home_try_label')}</span>
 			{#each ['GFP', 'kinase', 'HEK293', 'pET-28a', 'antibody'] as q (q)}
-				<a class="rounded-none border px-3 py-1 hover:border-primary/50 hover:bg-accent/40" href={`/search?q=${encodeURIComponent(q)}`}>{q}</a>
+				<a class="rounded-none border px-2.5 py-1 hover:border-primary/50 hover:bg-accent/40 sm:px-3" href={`/search?q=${encodeURIComponent(q)}`}>{q}</a>
 			{/each}
 		</div>
 		<div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">

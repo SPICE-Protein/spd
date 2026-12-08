@@ -13,6 +13,7 @@
 	import PageTools from './PageTools.svelte';
 	import IdLink from './IdLink.svelte';
 	import Dialog from './Dialog.svelte';
+	import CopyIcon from '@lucide/svelte/icons/copy';
 	import WikiPanel from './WikiPanel.svelte';
 	import ReferencesPanel from './ReferencesPanel.svelte';
 	import IssuePanel from './IssuePanel.svelte';
@@ -137,6 +138,12 @@
 		}
 	}
 
+	function copyPublicId() {
+		if (!row) return;
+		const id = String(row.id ?? config.id);
+		void navigator.clipboard?.writeText(id).then(() => toastOk(tr('copied_id')));
+	}
+
 	// protein binding (§54): bind/rebind through the search picker, unlink
 	// behind a confirm - the assertion is reversible either way
 	const currentProtein = $derived(
@@ -190,10 +197,10 @@
 		{:else}<span class="tabular-nums break-words">{String(v)}</span>{/if}
 	{/snippet}
 	{#snippet fields(ks: string[])}
-		<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+		<dl class="grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-[minmax(9rem,auto)_1fr] sm:gap-x-4 sm:gap-y-1.5">
 			{#each ks as k (k)}
 				<dt class="text-muted-foreground">{fieldLabel(k)}</dt>
-				<dd class="min-w-0 break-all">{@render human(row?.[k], k)}</dd>
+				<dd class="min-w-0 break-words">{@render human(row?.[k], k)}</dd>
 			{/each}
 		</dl>
 	{/snippet}
@@ -208,12 +215,21 @@
 					/>
 				{/if}
 				<h1
-					class={config.route ? 'mt-1 text-xl font-bold break-all' : 'text-xl font-bold break-all'}
+					class={config.route ? 'mt-1 text-2xl font-bold leading-tight break-words sm:text-[1.75rem]' : 'text-2xl font-bold leading-tight break-words sm:text-[1.75rem]'}
 				>
 					{String(row.name ?? row.title ?? row.preferredName ?? config.title)}
 				</h1>
 				<p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 					<code class="font-mono break-all">{String(row.id ?? config.id)}</code>
+					<button
+						type="button"
+						class="inline-flex items-center gap-1 rounded-none px-1 py-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+						onclick={copyPublicId}
+						title={tr('copy_id')}
+						aria-label={tr('copy_id')}
+					>
+						<CopyIcon class="size-3" />
+					</button>
 					{#if row.status}<StatusBadge status={String(row.status)} ns="st" />{/if}
 					{#if row.license}<span>{String(row.license)}</span>{/if}
 					{#if row.topology}<span>{String(row.topology)}</span>{/if}

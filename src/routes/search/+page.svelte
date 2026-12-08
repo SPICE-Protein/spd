@@ -39,6 +39,50 @@
 	let error = $state('');
 	const searchPlaceholder = $derived(seasonal.season === 'pi-day' ? tr('season_pi_search_placeholder') : tr('search_placeholder'));
 
+	const RECENT_KEY = 'spd_recent_searches';
+	let recentSearches = $state<string[]>([]);
+
+	function loadRecent() {
+		try {
+			const raw = localStorage.getItem(RECENT_KEY);
+			const parsed = raw ? JSON.parse(raw) : [];
+			if (Array.isArray(parsed)) recentSearches = parsed.filter((x) => typeof x === 'string').slice(0, 8);
+		} catch {
+			recentSearches = [];
+		}
+	}
+
+	function pushRecent(q: string) {
+		const next = [q, ...recentSearches.filter((x) => x !== q)].slice(0, 8);
+		recentSearches = next;
+		try {
+			localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+		} catch {
+			/* ignore storage quota */
+		}
+	}
+
+	function clearRecent() {
+		recentSearches = [];
+		try {
+			localStorage.removeItem(RECENT_KEY);
+		} catch {
+			/* ignore */
+		}
+	}
+
+	/** Detect pasted AA/NT/FASTA sequences (>= 15 residues) to offer direct tool routing. */
+	const detectedSequence = $derived.by(() => {
+		const raw = term.trim();
+		if (!raw) return null;
+		const lines = raw.split(/\r?\n/).filter((l) => !l.startsWith('>'));
+		const cleaned = lines.join('').replace(/\s+/g, '').toUpperCase();
+		if (cleaned.length < 15) return null;
+		if (/^[ACGTUN]+$/.test(cleaned)) return { kind: 'nucleotide' as const, seq: cleaned };
+		if (/^[ACDEFGHIKLMNPQRSTVWYBZX*]+$/.test(cleaned)) return { kind: 'protein' as const, seq: cleaned };
+		return null;
+	});
+
 	// Federated section state, separate from the local hit list on purpose:
 	// external rows never inflate `count` or satisfy the local empty state.
 	let extGroups = $state<
@@ -68,6 +112,7 @@
 			extLoading = false;
 			return;
 		}
+		pushRecent(q);
 		if (searchTermTooLong(q)) {
 			// D1 rejects the constructed LIKE pattern before any table is read;
 			// catch it here so the page explains the limit instead of echoing
@@ -271,6 +316,7 @@
 	// would fire one search per keystroke; the input stays a draft until the
 	// form is submitted.
 	onMount(() => {
+		loadRecent();
 		void loadLadder();
 		if (term.trim()) void run();
 	});
@@ -415,6 +461,54 @@
 		<Button type="submit" disabled={loading}>{tr('nav_search')}</Button>
 		<SaveViewButton />
 	</form>
+
+	{#if recentSearches.length > 0}
+		<div class="flex flex-wrap items-center gap-1.5 text-xs">
+			<span class="text-muted-foreground">{tr('search_recent')}</span>
+			{#each recentSearches as rq (rq)}
+				<button
+					type="button"
+					class="rounded-none border px-2 py-0.5 hover:border-primary/50 hover:bg-accent/40"
+					onclick={() => {
+						term = rq;
+						void run();
+					}}
+				>
+					{rq}
+				</button>
+			{/each}
+			<button
+				type="button"
+				class="px-1.5 py-0.5 text-muted-foreground underline hover:text-foreground"
+				onclick={clearRecent}
+			>
+				{tr('search_recent_clear')}
+			</button>
+		</div>
+	{/if}
+
+	{#if detectedSequence}
+		<div class="flex flex-wrap items-center justify-between gap-2 border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+			<span>
+				{tr('search_seq_detected', {
+					kind: detectedSequence.kind === 'protein' ? tr('search_seq_protein') : tr('search_seq_nucleotide'),
+					len: detectedSequence.seq.length
+				})}
+			</span>
+			<div class="flex flex-wrap items-center gap-2">
+				{#if detectedSequence.kind === 'protein'}
+					<Button size="xs" variant="outline" href="/folds/query">{tr('search_seq_fold')}</Button>
+				{/if}
+				<Button
+					size="xs"
+					variant="outline"
+					href={`/codon-workbench?seq=${encodeURIComponent(detectedSequence.seq)}&mode=${detectedSequence.kind === 'protein' ? 'protein' : 'dna'}`}
+				>
+					{tr('search_seq_codon')}
+				</Button>
+			</div>
+		</div>
+	{/if}
 	{#if error}
 		<p
 			class="rounded-none border border-destructive/30 bg-destructive/10 p-2 text-sm text-destructive"

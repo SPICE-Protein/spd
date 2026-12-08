@@ -27,7 +27,7 @@
 		<div class="flex items-center justify-between gap-2 px-4 py-1.5">
 			<div class="flex min-w-0 flex-1 items-center gap-1.5">
 				<CollapsibleTrigger class="group flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-1.5 text-left">
-					<span class="font-heading text-sm font-medium truncate">{title}</span>
+					<span class="font-heading text-base font-semibold leading-snug truncate">{title}</span>
 					<ChevronDownIcon class="size-4 shrink-0 text-muted-foreground transition-transform group-data-open:rotate-180" />
 				</CollapsibleTrigger>
 				{#if hint}<InfoTip text={hint} label={`${title} — ${tr('common_more_info')}`} />{/if}

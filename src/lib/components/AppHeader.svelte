@@ -3,7 +3,9 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import SearchIcon from '@lucide/svelte/icons/search';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import { tick } from 'svelte';
 	import { tr } from '$lib/i18n';
 	import { session } from '$lib/state/session.svelte';
 	import { market } from '$lib/state/market.svelte';
@@ -34,12 +36,52 @@
 	];
 
 	let term = $state('');
+	let mobileSearchOpen = $state(false);
 	// The market store hydrates from localStorage; wait until after hydration
 	// before showing its count so SSR and the browser agree on the markup.
 	let marketReady = $state(false);
 	$effect(() => {
 		marketReady = true;
 	});
+
+	function submitSearch(e: Event) {
+		e.preventDefault();
+		if (term.trim()) {
+			mobileSearchOpen = false;
+			location.href = resolve(`/search?q=${encodeURIComponent(term.trim())}`);
+		}
+	}
+
+	async function toggleMobileSearch() {
+		mobileSearchOpen = !mobileSearchOpen;
+		if (mobileSearchOpen) {
+			await tick();
+			document.getElementById('f-mq')?.focus();
+		}
+	}
+
+	function onWindowKeydown(e: KeyboardEvent) {
+		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+		const target = e.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable)
+		) {
+			return;
+		}
+		const desktopInput = document.getElementById('f-q') as HTMLInputElement | null;
+		if (desktopInput && desktopInput.offsetParent !== null) {
+			e.preventDefault();
+			desktopInput.focus();
+			desktopInput.select();
+			return;
+		}
+		e.preventDefault();
+		void toggleMobileSearch();
+	}
 
 	// the /me entry matches its own pages only — '/me' is also the prefix of
 	// /measurements, and lighting up the account menu there would be a lie
@@ -61,6 +103,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={onWindowKeydown} />
+
 <header
 	class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
 	data-print-hide
@@ -73,15 +117,22 @@
 
 		<form
 			class="ml-2 hidden min-w-0 flex-1 md:flex"
-			onsubmit={(e) => {
-				e.preventDefault();
-				if (term.trim()) location.href = resolve(`/search?q=${encodeURIComponent(term.trim())}`);
-			}}
+			onsubmit={submitSearch}
 		>
 			<Input name="q" type="search" bind:value={term} placeholder={searchPlaceholder} class="h-8 w-full max-w-md" />
 		</form>
 
 		<nav class="ml-auto flex items-center gap-0.5 text-sm">
+			<button
+				type="button"
+				class="rounded-none px-2 py-1 hover:bg-accent md:hidden"
+				onclick={() => void toggleMobileSearch()}
+				aria-label={tr('nav_search')}
+				title={tr('nav_search')}
+				aria-expanded={mobileSearchOpen}
+			>
+				<SearchIcon class="size-4 text-muted-foreground" />
+			</button>
 			<DropdownMenu>
 				<DropdownMenuTrigger
 					class={cn('flex items-center gap-1 whitespace-nowrap rounded-none px-2 py-1 hover:bg-accent', onBrowse && 'bg-accent font-medium')}
@@ -141,4 +192,10 @@
 			</a>
 		</nav>
 	</div>
+	{#if mobileSearchOpen}
+		<form class="flex gap-2 border-t px-3 py-2 md:hidden" onsubmit={submitSearch}>
+			<Input name="mq" type="search" bind:value={term} placeholder={searchPlaceholder} class="h-8 flex-1" />
+			<Button type="submit" size="sm">{tr('nav_search')}</Button>
+		</form>
+	{/if}
 </header>

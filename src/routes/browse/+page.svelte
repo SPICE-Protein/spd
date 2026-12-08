@@ -109,11 +109,11 @@
 				{#each g.items as item (item.href)}
 					<a
 						href={item.href}
-						class="rounded-none border px-3 py-2 text-sm hover:border-primary/50 hover:bg-accent/40"
+						class="flex flex-col justify-center rounded-none border px-3 py-2 text-sm hover:border-primary/50 hover:bg-accent/40"
 					>
-						<span class="block">{tr(item.key)}</span>
+						<span class="block font-medium">{tr(item.key)}</span>
 						{#if item.descKey}
-							<span class="mt-0.5 block text-[11px] text-muted-foreground">{tr(item.descKey)}</span>
+							<span class="mt-0.5 block text-xs leading-snug text-muted-foreground">{tr(item.descKey)}</span>
 						{/if}
 					</a>
 				{/each}

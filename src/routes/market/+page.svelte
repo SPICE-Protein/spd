@@ -283,6 +283,35 @@
 		downloadText(`spd-market-${stamp()}.csv`, market.toCSV(), 'text/csv;charset=utf-8');
 	}
 
+	function exportBOM(): void {
+		const grouped = new Map<string, typeof market.items>();
+		for (const item of market.items) {
+			const list = grouped.get(item.entityType) ?? [];
+			list.push(item);
+			grouped.set(item.entityType, list);
+		}
+		const lines = [`# SPD Bill of Materials (${stamp()})`, ''];
+		for (const [type, list] of grouped) {
+			lines.push(`## ${enumLabel('et', type)} (${list.length})`);
+			for (const item of list) {
+				lines.push(`- ${item.name} (\`${item.id}\`)`);
+			}
+			lines.push('');
+		}
+		downloadText(`spd-bom-${stamp()}.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
+	}
+
+	const bomMissing = $derived.by(() => {
+		if (!mounted || market.items.length === 0) return [];
+		const types = new Set(market.items.map((i) => i.entityType));
+		const hasBuildPart = types.has('cassette') || types.has('construct') || types.has('biobrick') || types.has('gene') || types.has('protein');
+		if (!hasBuildPart) return [];
+		const missing: string[] = [];
+		if (!types.has('vector') && !types.has('construct')) missing.push(tr('browse_vectors'));
+		if (!types.has('strain') && !types.has('cell_line')) missing.push(tr('browse_strains'));
+		return missing;
+	});
+
 	function clearAll(): void {
 		if (typeof window === 'undefined') return;
 		if (!window.confirm(tr('market_clear_confirm'))) return;
@@ -326,6 +355,14 @@
 					</Button>
 					<Button
 						size="xs"
+						variant="outline"
+						disabled={market.items.length === 0}
+						onclick={exportBOM}
+					>
+						{tr('market_bom_export')}
+					</Button>
+					<Button
+						size="xs"
 						variant="danger"
 						disabled={market.items.length === 0}
 						onclick={clearAll}
@@ -338,6 +375,16 @@
 			{#if !mounted}
 				<p class="text-sm text-muted-foreground">{tr('common_loading')}</p>
 			{:else}
+				{#if market.items.length > 0 && (bomMissing.length > 0 || market.items.some((i) => i.entityType === 'construct'))}
+					<div class="mb-3 border px-3 py-2 text-xs {bomMissing.length === 0 ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-800 dark:text-emerald-200' : 'border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-200'}">
+						<span class="font-medium">{tr('market_bom_title')}: </span>
+						{#if bomMissing.length === 0}
+							<span>{tr('market_bom_ready')}</span>
+						{:else}
+							<span>{tr('market_bom_missing', { items: bomMissing.join(' / ') })}</span>
+						{/if}
+					</div>
+				{/if}
 				<div class="flex flex-wrap items-end gap-2">
 					<label class="block min-w-48 flex-1 text-xs">
 						<span class="mb-1 block text-muted-foreground">{tr('market_search')}</span>

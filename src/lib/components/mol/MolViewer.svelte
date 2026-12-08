@@ -31,7 +31,8 @@
 		sequence = undefined,
 		artifacts = [],
 		height = 520,
-		title = undefined
+		title = undefined,
+		highlightRange = null
 	}: {
 		prediction?: Record<string, unknown> | null;
 		sequence?: string;
@@ -39,6 +40,7 @@
 		artifacts?: ViewerArtifact[];
 		height?: number;
 		title?: string;
+		highlightRange?: { start: number; end: number } | null;
 	} = $props();
 
 	let container = $state<HTMLDivElement | null>(null);
@@ -278,6 +280,36 @@
 		if (!src || src.key === activeKey) return;
 		void loadSource(src);
 	});
+
+	$effect(() => {
+		const range = highlightRange;
+		if (status !== 'ready' || !plugin || !range) return;
+		void focusResidueRange(range.start, range.end);
+	});
+
+	async function focusResidueRange(start: number, end: number) {
+		if (!plugin) return;
+		try {
+			const [{ MolScriptBuilder: MS }, { Script }, { StructureSelection }] = await Promise.all([
+				import('molstar/lib/mol-script/language/builder'),
+				import('molstar/lib/mol-script/script'),
+				import('molstar/lib/mol-model/structure')
+			]);
+			const data = plugin.managers.structure.hierarchy.current.structures[0]?.cell.obj?.data;
+			if (!data) return;
+			const lo = Math.min(start, end);
+			const hi = Math.max(start, end);
+			const query = MS.struct.generator.atomGroups({
+				'residue-test': MS.core.rel.inRange([MS.struct.atomProperty.macromolecular.auth_seq_id(), lo, hi])
+			});
+			const sel = Script.getStructureSelection(query, data);
+			const loci = StructureSelection.toLociWithSourceUnits(sel);
+			plugin.managers.interactivity.lociHighlights.highlightOnly({ loci });
+			plugin.managers.camera.focusLoci(loci);
+		} catch {
+			/* graceful no-op if structure numbering differs */
+		}
+	}
 
 	$effect(() => {
 		return () => {

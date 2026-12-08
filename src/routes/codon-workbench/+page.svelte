@@ -5,6 +5,7 @@
 	 * CDS, and see the synonymous choices the dataset implies. No new backend
 	 * endpoint — the workbench is a reader of codon-usage and genetic-codes.
 	 */
+	import { page } from '$app/state';
 	import { firstArray, codonUsage, geneticCodes } from '$lib/api/client';
 	import type { CodonUsageRow, GeneticCodeRow } from '$lib/api/types';
 	import { tr } from '$lib/i18n';
@@ -69,8 +70,10 @@
 		codonToAa: CODON_TO_AA
 	};
 
-	let mode = $state<Mode>('protein');
-	let inputText = $state('');
+	const urlSeq = page.url.searchParams.get('seq') ?? '';
+	const urlMode = page.url.searchParams.get('mode');
+	let mode = $state<Mode>(urlMode === 'dna' ? 'dna' : 'protein');
+	let inputText = $state(urlSeq);
 
 	let rows = $state<CodonUsageRow[]>([]);
 	let listLoading = $state(true);

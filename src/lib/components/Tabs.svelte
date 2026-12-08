@@ -18,7 +18,7 @@
 
 <TabsRoot bind:value={active} class={cn('min-w-0', klass)}>
 	<TabsList
-		class="h-auto w-full flex-wrap justify-center gap-2 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto"
+		class="h-auto w-full flex-wrap justify-start gap-2 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto"
 	>
 		{#each items as item (item.key)}
 			<TabsTrigger value={item.key} class="flex-none rounded-none px-3 py-1.5 text-sm">

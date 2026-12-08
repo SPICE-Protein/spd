@@ -5,6 +5,9 @@
 	import { fieldLabel, tr } from '$lib/i18n';
 	import { jsonPreview } from '$lib/format';
 	import type { Snippet } from 'svelte';
+	import ArrowUpDownIcon from '@lucide/svelte/icons/arrow-up-down';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import {
 		Table,
 		TableBody,
@@ -23,6 +26,7 @@
 		hrefFor = undefined,
 		empty = undefined,
 		class: klass = '',
+		sortable = true,
 		selectable = false,
 		selected = undefined,
 		rowKey = undefined,
@@ -35,6 +39,7 @@
 		hrefFor?: (row: T) => string;
 		empty?: Snippet;
 		class?: string;
+		sortable?: boolean;
 		/** prepend a checkbox column; callers supply the key/selection model */
 		selectable?: boolean;
 		selected?: Set<string>;
@@ -43,8 +48,38 @@
 		onToggleAll?: (keys: string[]) => void;
 	} = $props();
 
+	let sortKey = $state<string | null>(null);
+	let sortDir = $state<'asc' | 'desc'>('asc');
+
+	function toggleSort(key: string) {
+		if (!sortable) return;
+		if (sortKey !== key) {
+			sortKey = key;
+			sortDir = 'asc';
+		} else if (sortDir === 'asc') {
+			sortDir = 'desc';
+		} else {
+			sortKey = null;
+		}
+	}
+
+	const sortedRows = $derived.by(() => {
+		if (!sortable || !sortKey) return rows;
+		const col = columns.find((c) => c.key === sortKey);
+		if (!col) return rows;
+		const dir = sortDir === 'asc' ? 1 : -1;
+		return [...rows].sort((a, b) => {
+			const ra = a[col.key];
+			const rb = b[col.key];
+			if (typeof ra === 'number' && typeof rb === 'number') return (ra - rb) * dir;
+			const sa = col.format ? col.format(a) : cellText(a, col.key);
+			const sb = col.format ? col.format(b) : cellText(b, col.key);
+			return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+		});
+	});
+
 	const keyOf = $derived((row: T) => rowKey?.(row) ?? String(row.id ?? ''));
-	const keys = $derived(rows.map((row) => keyOf(row)));
+	const keys = $derived(sortedRows.map((row) => keyOf(row)));
 	const allSelected = $derived(keys.length > 0 && keys.every((k) => selected?.has(k) === true));
 	const someSelected = $derived(!allSelected && keys.some((k) => selected?.has(k) === true));
 
@@ -77,13 +112,32 @@
 				{/if}
 				{#each columns as col (col.key)}
 					<TableHead class="whitespace-nowrap">
-						{col.label ?? fieldLabel(col.key)}
+						{#if sortable}
+							<button
+								type="button"
+								class="inline-flex items-center gap-1 hover:text-foreground"
+								onclick={() => toggleSort(col.key)}
+							>
+								<span>{col.label ?? fieldLabel(col.key)}</span>
+								{#if sortKey === col.key}
+									{#if sortDir === 'asc'}
+										<ArrowUpIcon class="size-3" />
+									{:else}
+										<ArrowDownIcon class="size-3" />
+									{/if}
+								{:else}
+									<ArrowUpDownIcon class="size-3 opacity-35" />
+								{/if}
+							</button>
+						{:else}
+							{col.label ?? fieldLabel(col.key)}
+						{/if}
 					</TableHead>
 				{/each}
 			</TableRow>
 		</TableHeader>
 		<TableBody>
-			{#if rows.length === 0}
+			{#if sortedRows.length === 0}
 				<TableRow>
 					<TableCell
 						colspan={columns.length + (selectable ? 1 : 0)}
@@ -93,7 +147,7 @@
 					</TableCell>
 				</TableRow>
 			{:else}
-				{#each rows as row, i (i)}
+				{#each sortedRows as row, i (i)}
 					<TableRow>
 						{#if selectable}
 							<TableCell class="w-8">
@@ -109,11 +163,11 @@
 								{#if col.cell}
 									{@render col.cell({ row })}
 								{:else if hrefFor && col.key === columns[0].key}
-									<a class="text-primary hover:underline" href={hrefFor(row)}
+									<a class="block max-w-[26rem] break-words text-primary hover:underline" href={hrefFor(row)}
 										>{col.format ? col.format(row) : cellText(row, col.key)}</a
 									>
 								{:else}
-									<span class="whitespace-nowrap"
+									<span class="block max-w-[26rem] break-words"
 										>{col.format ? col.format(row) : cellText(row, col.key)}</span
 									>
 								{/if}

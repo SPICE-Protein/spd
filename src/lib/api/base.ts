@@ -170,8 +170,17 @@ export async function requestEnvelope<T>(path: string, options: RequestOptions =
 		headers: { Accept: 'application/json', ...headers, ...options.headers },
 		body: payload
 	});
-	const parsed = (await res.json()) as Envelope<T>;
-	if (!res.ok) throw new SpdApiError(res.status, parsed?.error ?? null);
+	const raw = await res.text().catch(() => '');
+	let parsed: Envelope<T> | null = null;
+	if (raw) {
+		try {
+			parsed = JSON.parse(raw) as Envelope<T>;
+		} catch {
+			/* non-JSON response (e.g. 502/504 HTML or empty proxy error) */
+		}
+	}
+	if (!res.ok) throw new SpdApiError(res.status, parsed?.error ?? null, raw ? raw.slice(0, 200) : undefined);
+	if (!parsed) throw new SpdApiError(res.status, null, 'Empty response');
 	return parsed;
 }
 

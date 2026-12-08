@@ -306,7 +306,7 @@
 					listLabel={tr('browse_cell_lines')}
 					current={String(row.name || row.id)}
 				/>
-				<h1 class="mt-1 text-2xl font-bold break-all">{row.name || row.id}</h1>
+				<h1 class="mt-1 text-2xl font-bold break-words">{row.name || row.id}</h1>
 				<div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 					<code class="font-mono text-xs break-all">{row.id}</code>
 					{#if row.category}<span>{row.category}</span>{/if}

@@ -81,9 +81,14 @@
 	let annotations = $state<ProteinAnnotationRecord[]>([]);
 	let annSeq = $state<SequenceRecord | null>(null);
 	let aaTheme = $state<'aa_family' | 'aa_chem'>('aa_family');
-	// Table-row → viewer selection bridge (bindable props on DnaViewer).
+	// Table-row → viewer selection bridge (bindable props on DnaViewer + 3D MolViewer).
 	let featStart = $state(1);
 	let featEnd = $state(1);
+	let molHighlight = $state<{ start: number; end: number } | null>(null);
+
+	const canonicalSeq = $derived(
+		annSeq?.normalizedSequence || annSeq?.sequence || seqRows[0]?.normalizedSequence || seqRows[0]?.sequence || ''
+	);
 
 	const relatedActions = $derived(
 		protein
@@ -91,10 +96,29 @@
 					{
 						label: tr('action_new_sequence'),
 						href: `/submit/sequence?proteinId=${protein.id}&proteinName=${encodeURIComponent(protein.preferredName ?? '')}`
+					},
+					...(canonicalSeq
+						? [
+								{
+									label: tr('protein_send_codon'),
+									href: `/codon-workbench?seq=${encodeURIComponent(canonicalSeq)}&mode=protein`
+								}
+							]
+						: []),
+					{
+						label: tr('protein_design_cassette'),
+						href: '/submit/design'
 					}
 				]
 			: []
 	);
+
+	function focusFeatureIn3D(a: ProteinAnnotationRecord) {
+		if (a.startPosition == null) return;
+		selectFeature(a);
+		molHighlight = { start: a.startPosition, end: a.endPosition ?? a.startPosition };
+		tab = 'structures';
+	}
 
 	/**
 	 * First paint waits only for the protein record. Everything else needs
@@ -1356,7 +1380,7 @@
 								<tr class="border-b text-left text-xs text-muted-foreground">
 									<th class="py-1 pr-2">{tr('ft_col_type')}</th><th class="pr-2"
 										>{tr('col_range')}</th
-									><th class="pr-2">{tr('ft_col_description')}</th>
+									><th class="pr-2">{tr('ft_col_description')}</th><th class="text-right"></th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1390,6 +1414,18 @@
 													({a.residue})</span
 												>{/if}</td
 										>
+										<td class="py-1 text-right">
+											{#if a.startPosition != null && expFolds.length > 0}
+												<button
+													type="button"
+													class="text-xs text-primary hover:underline"
+													onclick={(e) => {
+														e.stopPropagation();
+														focusFeatureIn3D(a);
+													}}>{tr('protein_focus_3d')}</button
+												>
+											{/if}
+										</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -1686,6 +1722,7 @@
 								prediction={(selFold.prediction as Record<string, unknown> | undefined) ?? null}
 								sequence={selSeq?.normalizedSequence || selSeq?.sequence}
 								artifacts={selArts}
+								highlightRange={molHighlight}
 							/>
 							{#if selFold.environmentId}<p class="mt-2 text-xs text-muted-foreground">
 									{tr('f_environmentId')}: <IdLink
