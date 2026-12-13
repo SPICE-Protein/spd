@@ -138,7 +138,8 @@ export async function fetchTargetFields(
 		const scalars: Record<string, string> = {};
 		for (const k of keys) {
 			const v = row[k];
-			if (v !== null && typeof v !== 'object') scalars[k] = String(v);
+			if (v === undefined || v === null) continue;
+			scalars[k] = typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v);
 		}
 		return { keys, scalars, entityType: type };
 	} catch {

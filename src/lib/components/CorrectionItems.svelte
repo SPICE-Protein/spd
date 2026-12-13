@@ -62,6 +62,32 @@
 		return fieldOptions.keys.includes(r.field) ? r.field : CUSTOM;
 	}
 
+	const MULTILINE_FIELDS = new Set([
+		'description',
+		'abstract',
+		'summary',
+		'notes',
+		'dnaSequence',
+		'rnaSequence',
+		'sequence',
+		'bodyMarkdown',
+		'equation',
+		'metadata',
+		'comments',
+		'lineage',
+		'crossReferences'
+	]);
+
+	function isMultiline(r: Row) {
+		return (
+			MULTILINE_FIELDS.has(r.field) ||
+			r.current.includes('\n') ||
+			r.proposed.includes('\n') ||
+			r.current.length > 80 ||
+			r.proposed.length > 80
+		);
+	}
+
 	function isCustom(r: Row) {
 		return r.custom || (!!r.field && !fieldOptions.keys.includes(r.field));
 	}
@@ -213,23 +239,45 @@
 				<div class="grid gap-2 sm:grid-cols-2">
 					<label class="block min-w-0">
 						<span class="text-[11px] text-muted-foreground">{tr('ci_current')}</span>
-						<Input
-							name={`${name}-c${i}`}
-							class="mt-1 h-9 w-full"
-							bind:value={r.current}
-							onchange={serialize}
-							placeholder={tr('ci_current_placeholder')}
-						/>
+						{#if isMultiline(r)}
+							<Textarea
+								name={`${name}-c${i}`}
+								rows={3}
+								class="mt-1 w-full"
+								bind:value={r.current}
+								oninput={serialize}
+								placeholder={tr('ci_current_placeholder')}
+							/>
+						{:else}
+							<Input
+								name={`${name}-c${i}`}
+								class="mt-1 h-9 w-full"
+								bind:value={r.current}
+								onchange={serialize}
+								placeholder={tr('ci_current_placeholder')}
+							/>
+						{/if}
 					</label>
 					<label class="block min-w-0">
 						<span class="text-[11px] text-muted-foreground">{tr('ci_proposed')}</span>
-						<Input
-							name={`${name}-p${i}`}
-							class="mt-1 h-9 w-full"
-							bind:value={r.proposed}
-							onchange={serialize}
-							placeholder={tr('ci_proposed_placeholder')}
-						/>
+						{#if isMultiline(r)}
+							<Textarea
+								name={`${name}-p${i}`}
+								rows={3}
+								class="mt-1 w-full"
+								bind:value={r.proposed}
+								oninput={serialize}
+								placeholder={tr('ci_proposed_placeholder')}
+							/>
+						{:else}
+							<Input
+								name={`${name}-p${i}`}
+								class="mt-1 h-9 w-full"
+								bind:value={r.proposed}
+								onchange={serialize}
+								placeholder={tr('ci_proposed_placeholder')}
+							/>
+						{/if}
 					</label>
 				</div>
 				<label class="block">

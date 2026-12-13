@@ -3204,5 +3204,12 @@
   "market_bom_title": "Experiment readiness",
   "market_bom_ready": "Basket covers vector, insert/cassette, and host.",
   "market_bom_missing": "Missing for a complete wet-lab build: {items}",
-  "market_bom_export": "Export BOM (.md)"
+  "market_bom_export": "Export BOM (.md)",
+  "issue_add_sequence": "Add sequence",
+  "issue_add_fold": "Submit fold",
+  "issue_add_mutation_set": "Add mutation set",
+  "issue_add_validation": "Submit validation",
+  "issue_add_species_data": "Add species data",
+  "issue_add_contribution": "Add contribution",
+  "issue_request_access": "Apply for researcher access"
 }

@@ -31,7 +31,21 @@
 	);
 
 	const BLANK: Record<string, string> = { license: 'CC-BY-4.0' };
-	let values = $state<Record<string, string>>({ ...BLANK });
+	const PARAM_KEYS = ['targetId', 'base_sequence_id', 'proteinId', 'sequenceId', 'validationId', 'constructId'] as const;
+
+	function seedValues(): Record<string, string> {
+		const out: Record<string, string> = { ...BLANK };
+		const sp = page.url.searchParams;
+		for (const k of PARAM_KEYS) {
+			const v = sp.get(k);
+			if (v) out[k] = v;
+		}
+		const et = sp.get('entityType');
+		if (et && out.targetId) out['__targetType_targetId'] = et;
+		return out;
+	}
+
+	let values = $state<Record<string, string>>(seedValues());
 	const draftKey = $derived(`submit/${page.params.kind ?? ''}`);
 	let error = $state('');
 	let saving = $state(false);
@@ -48,7 +62,7 @@
 			firstPass = false;
 			return;
 		}
-		values = { ...BLANK };
+		values = seedValues();
 		error = '';
 		createdId = '';
 	});
@@ -88,7 +102,13 @@
 			toastOk(tr('submit_created'));
 			// keep the picked target on purpose — "submit another" usually
 			// means another statement about the SAME record
-			values = e.picksTarget ? { license: 'CC-BY-4.0', targetId: values.targetId } : { license: 'CC-BY-4.0' };
+			values = e.picksTarget
+				? {
+						license: 'CC-BY-4.0',
+						targetId: values.targetId,
+						__targetType_targetId: values['__targetType_targetId'] ?? ''
+					}
+				: { license: 'CC-BY-4.0' };
 		} catch (err) {
 			error = err instanceof Error ? err.message : String(err);
 			toastErr(err);
@@ -142,6 +162,8 @@
 						<p class="mb-1 text-xs text-muted-foreground">{tr('target_picker_label')}</p>
 						<div class="mb-3">
 							<TargetPicker
+								entityType={values['__targetType_targetId'] || undefined}
+								initial={values.targetId ? { id: values.targetId } : undefined}
 								onpick={(h) => {
 									values.targetId = h?.id ?? '';
 									// remember WHICH type was picked — the fieldPatch

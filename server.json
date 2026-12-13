@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SPICE-Protein/spd",
+  "title": "SPICE Protein Database (SPD)",
+  "description": "SPD MCP: synthetic biology all in one place, one graph query away.",
+  "version": "1.0.0",
+  "websiteUrl": "https://d.spicebio.top",
+  "repository": {
+    "url": "https://github.com/SPICE-Protein/spd",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://d-mcp.spicebio.top/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional 'Bearer spd_...' token for deeper spd_query traversals. Sign in at https://d.spicebio.top, open Account (/me) to mint a token; omit for the public read tier.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

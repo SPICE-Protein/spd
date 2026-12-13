@@ -162,6 +162,28 @@
 		await tick();
 		window.dispatchEvent(new CustomEvent('spd:annotate', { detail: { entityId } }));
 	}
+
+	const contextualAdds = $derived.by(() => {
+		const t = entityType.toLowerCase();
+		const id = encodeURIComponent(entityId);
+		const et = encodeURIComponent(entityType);
+		const out: Array<{ href: string; label: string }> = [];
+		if (t === 'protein') {
+			out.push({ href: `/submit/sequence?proteinId=${id}`, label: tr('issue_add_sequence') });
+		} else if (t === 'sequence') {
+			out.push({ href: `/submit/fold?sequenceId=${id}`, label: tr('issue_add_fold') });
+			out.push({ href: `/submit/mutation-sets?base_sequence_id=${id}`, label: tr('issue_add_mutation_set') });
+		} else if (t === 'fold' || t === 'predicted-fold' || t === 'predicted_fold') {
+			out.push({ href: `/submit/validation?foldId=${id}`, label: tr('issue_add_validation') });
+		} else if (t === 'enzyme') {
+			out.push({ href: `/submit/species-data?enzymeId=${id}`, label: tr('issue_add_species_data') });
+		}
+		out.push({
+			href: `/submit/contributions?targetId=${id}&entityType=${et}`,
+			label: tr('issue_add_contribution')
+		});
+		return out;
+	});
 </script>
 
 <div data-print-hide class="flex flex-wrap items-center gap-1.5">
@@ -170,6 +192,9 @@
 		{#if onrevise}
 			<Button size={size} onclick={onrevise}>{reviseLabel ?? tr('issue_revise')}</Button>
 		{/if}
+		{#each contextualAdds as add (add.href)}
+			<Button size={size} variant="outline" href={add.href}>{add.label}</Button>
+		{/each}
 		{#if isCorrectable(entityType)}
 			<Button size={size} variant="outline" onclick={openCorrect}>{tr('issue_cta_correction')}</Button>
 			{#if session.isCurator}
@@ -180,6 +205,7 @@
 		<Button size={size} variant="ghost" onclick={() => (showRetract = true)}>{tr('issue_cta_retraction')}</Button>
 	{:else if session.signedIn}
 		<p class="text-xs text-muted-foreground">{tr('issue_write_researcher_only')}</p>
+		<Button size={size} variant="outline" href="/me">{tr('issue_request_access')}</Button>
 	{:else}
 		<Button size={size} variant="ghost" onclick={() => session.signIn()}>{tr('issue_signin_cta')}</Button>
 	{/if}
