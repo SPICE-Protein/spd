@@ -38,12 +38,20 @@
 	interface Row {
 		field: string;
 		current: string;
+		autoCurrent: string;
 		proposed: string;
 		note: string;
 		custom: boolean;
 	}
 
-	const blank = (): Row => ({ field: '', current: '', proposed: '', note: '', custom: false });
+	const blank = (): Row => ({
+		field: '',
+		current: '',
+		autoCurrent: '',
+		proposed: '',
+		note: '',
+		custom: false
+	});
 
 	let rows = $state<Row[]>([blank()]);
 	let rawMode = $state(false);
@@ -74,8 +82,44 @@
 		'equation',
 		'metadata',
 		'comments',
+		'comment',
 		'lineage',
-		'crossReferences'
+		'organismLineage',
+		'organism',
+		'crossReferences',
+		'externalReferences',
+		'keywords',
+		'tags',
+		'altNames',
+		'geneSynonyms',
+		'orfNames',
+		'categories',
+		'parameters',
+		'attributes',
+		'growthConditions',
+		'resistanceMarkers',
+		'uniprotAccessions',
+		'cell',
+		'citation',
+		'synonyms',
+		'identifiers',
+		'computedProperties',
+		'experimentalProperties',
+		'chemicalClasses',
+		'substrates',
+		'products',
+		'cofactors',
+		'source',
+		'diseases',
+		'derivedFromSite',
+		'transformant',
+		'omics',
+		'genomeAncestry',
+		'hlaTyping',
+		'strProfile',
+		'webPages',
+		'references',
+		'children'
 	]);
 
 	function isMultiline(r: Row) {
@@ -111,6 +155,7 @@
 				return {
 					field: typeof o.field === 'string' ? o.field : '',
 					current: cellText(o.current),
+					autoCurrent: '',
 					proposed: cellText(o.proposed),
 					note: typeof o.note === 'string' ? o.note : '',
 					custom: false
@@ -146,19 +191,30 @@
 
 	function onFieldPick(r: Row, next: string) {
 		if (next === CUSTOM) {
-			// Keep whatever the filer already typed; editing the custom key
-			// below is a separate step.
+			// Keep whatever the filer manually typed; clear auto-filled value.
 			r.custom = true;
 			if (fieldOptions.keys.includes(r.field)) r.field = '';
+			if (r.current === r.autoCurrent) {
+				r.current = '';
+				r.autoCurrent = '';
+			}
 			serialize();
 			return;
 		}
 		r.custom = false;
 		r.field = next;
-		// Choosing a field the target actually has pre-bills its current
-		// value — but never overwrites something the filer already typed.
-		const known = fieldOptions.scalars[next];
-		if (known !== undefined && !r.current.trim()) r.current = known;
+		// Pre-fill the newly picked field's current value unless the filer
+		// manually edited `current` away from the previous auto-filled value.
+		const known = fieldOptions.scalars[next] ?? '';
+		if (!r.current.trim() || r.current === r.autoCurrent) {
+			r.current = known;
+			r.autoCurrent = known;
+		}
+		serialize();
+	}
+
+	function copyCurrentToProposed(r: Row) {
+		r.proposed = r.current;
 		serialize();
 	}
 
@@ -242,8 +298,8 @@
 						{#if isMultiline(r)}
 							<Textarea
 								name={`${name}-c${i}`}
-								rows={3}
-								class="mt-1 w-full"
+								rows={4}
+								class="mt-1 w-full font-mono text-xs"
 								bind:value={r.current}
 								oninput={serialize}
 								placeholder={tr('ci_current_placeholder')}
@@ -258,13 +314,24 @@
 							/>
 						{/if}
 					</label>
-					<label class="block min-w-0">
-						<span class="text-[11px] text-muted-foreground">{tr('ci_proposed')}</span>
+					<div class="min-w-0">
+						<div class="flex items-center justify-between gap-2">
+							<span class="text-[11px] text-muted-foreground">{tr('ci_proposed')}</span>
+							{#if r.current.trim() && r.proposed !== r.current}
+								<button
+									type="button"
+									class="text-[11px] text-primary hover:underline"
+									onclick={() => copyCurrentToProposed(r)}
+								>
+									{tr('ci_copy_current')}
+								</button>
+							{/if}
+						</div>
 						{#if isMultiline(r)}
 							<Textarea
 								name={`${name}-p${i}`}
-								rows={3}
-								class="mt-1 w-full"
+								rows={4}
+								class="mt-1 w-full font-mono text-xs"
 								bind:value={r.proposed}
 								oninput={serialize}
 								placeholder={tr('ci_proposed_placeholder')}
@@ -278,7 +345,7 @@
 								placeholder={tr('ci_proposed_placeholder')}
 							/>
 						{/if}
-					</label>
+					</div>
 				</div>
 				<label class="block">
 					<span class="text-[11px] text-muted-foreground">{tr('ci_note')}</span>

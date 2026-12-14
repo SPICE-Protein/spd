@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { entities } from '$lib/api/client';
 	import { session } from '$lib/state/session.svelte';
 	import { mine } from '$lib/state/mine.svelte';
@@ -12,6 +14,7 @@
 	import Textarea from './Textarea.svelte';
 	import CorrectionItems from './CorrectionItems.svelte';
 	import EditorialCorrectionDialog from './EditorialCorrectionDialog.svelte';
+	import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 	import { fetchTargetFields, type TargetFields } from '$lib/submit/field-options';
 	import { isCorrectable } from '$lib/submit/correctable';
 
@@ -192,17 +195,46 @@
 		{#if onrevise}
 			<Button size={size} onclick={onrevise}>{reviseLabel ?? tr('issue_revise')}</Button>
 		{/if}
-		{#each contextualAdds as add (add.href)}
-			<Button size={size} variant="outline" href={add.href}>{add.label}</Button>
-		{/each}
-		{#if isCorrectable(entityType)}
-			<Button size={size} variant="outline" onclick={openCorrect}>{tr('issue_cta_correction')}</Button>
-			{#if session.isCurator}
-				<Button size={size} variant="secondary" onclick={() => (showOfficial = true)}>{tr('admin_official_correction')}</Button>
-			{/if}
+		{#if contextualAdds.length > 0}
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					class="inline-flex h-7 items-center gap-1 border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
+				>
+					{tr('issue_menu_contribute')}
+					<ChevronDownIcon class="size-3.5 text-muted-foreground" />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end" class="w-auto min-w-44">
+					{#each contextualAdds as add (add.href)}
+						<DropdownMenuItem class="text-xs" onclick={() => void goto(add.href)}>
+							{add.label}
+						</DropdownMenuItem>
+					{/each}
+				</DropdownMenuContent>
+			</DropdownMenu>
 		{/if}
-		{#if hasWiki}<Button size={size} variant="ghost" onclick={openWiki}>{tr('issue_cta_annotate')}</Button>{/if}
-		<Button size={size} variant="ghost" onclick={() => (showRetract = true)}>{tr('issue_cta_retraction')}</Button>
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				class="inline-flex h-7 items-center gap-1 border border-input bg-background px-2.5 text-xs font-medium hover:bg-accent"
+			>
+				{tr('issue_menu_curation')}
+				<ChevronDownIcon class="size-3.5 text-muted-foreground" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" class="w-auto min-w-44">
+				{#if isCorrectable(entityType)}
+					<DropdownMenuItem class="text-xs" onclick={openCorrect}>{tr('issue_cta_correction')}</DropdownMenuItem>
+					{#if session.isCurator}
+						<DropdownMenuItem class="text-xs" onclick={() => (showOfficial = true)}>{tr('admin_official_correction')}</DropdownMenuItem>
+					{/if}
+				{/if}
+				{#if hasWiki}
+					<DropdownMenuItem class="text-xs" onclick={openWiki}>{tr('issue_cta_annotate')}</DropdownMenuItem>
+				{/if}
+				<DropdownMenuSeparator />
+				<DropdownMenuItem class="text-xs" variant="destructive" onclick={() => (showRetract = true)}>
+					{tr('issue_cta_retraction')}
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	{:else if session.signedIn}
 		<p class="text-xs text-muted-foreground">{tr('issue_write_researcher_only')}</p>
 		<Button size={size} variant="outline" href="/me">{tr('issue_request_access')}</Button>

@@ -106,11 +106,11 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <header
-	class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+	class="sticky top-0 z-40 w-full overflow-x-clip border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
 	data-print-hide
 >
-	<div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-		<a href="/" class="flex items-baseline gap-2 whitespace-nowrap">
+	<div class="mx-auto flex min-w-0 max-w-7xl items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-4">
+		<a href="/" class="flex shrink-0 items-baseline gap-2 whitespace-nowrap">
 			<span class="text-lg font-bold tracking-tight"><SeasonalWordmark /></span>
 			<span class="hidden text-xs text-muted-foreground sm:inline">{tr('app_tagline')}</span>
 		</a>
@@ -122,10 +122,10 @@
 			<Input name="q" type="search" bind:value={term} placeholder={searchPlaceholder} class="h-8 w-full max-w-md" />
 		</form>
 
-		<nav class="ml-auto flex items-center gap-0.5 text-sm">
+		<nav class="ml-auto flex min-w-0 shrink items-center gap-0.5 text-sm sm:gap-1">
 			<button
 				type="button"
-				class="rounded-none px-2 py-1 hover:bg-accent md:hidden"
+				class="shrink-0 rounded-none px-1.5 py-1 hover:bg-accent sm:px-2 md:hidden"
 				onclick={() => void toggleMobileSearch()}
 				aria-label={tr('nav_search')}
 				title={tr('nav_search')}
@@ -135,7 +135,7 @@
 			</button>
 			<DropdownMenu>
 				<DropdownMenuTrigger
-					class={cn('flex items-center gap-1 whitespace-nowrap rounded-none px-2 py-1 hover:bg-accent', onBrowse && 'bg-accent font-medium')}
+					class={cn('flex shrink-0 items-center gap-1 whitespace-nowrap rounded-none px-1.5 py-1 hover:bg-accent sm:px-2', onBrowse && 'bg-accent font-medium')}
 				>
 					{tr('nav_browse')}
 					<ChevronDownIcon class="size-3.5 shrink-0 text-muted-foreground" />
@@ -155,13 +155,13 @@
 			</DropdownMenu>
 
 			{#if session.canWrite}
-				<a href="/submit" class={cn('whitespace-nowrap rounded-none px-2 py-1 hover:bg-accent', page.url.pathname.startsWith('/submit') && 'bg-accent font-medium')}>{tr('nav_submit')}</a>
+				<a href="/submit" class={cn('shrink-0 whitespace-nowrap rounded-none px-1.5 py-1 hover:bg-accent sm:px-2', page.url.pathname.startsWith('/submit') && 'bg-accent font-medium')}>{tr('nav_submit')}</a>
 			{/if}
 
 			{#if session.signedIn}
 				<DropdownMenu>
 					<DropdownMenuTrigger
-						class={cn('flex max-w-44 items-center gap-1 whitespace-nowrap rounded-none px-2 py-1 hover:bg-accent', onAccount && 'bg-accent font-medium')}
+						class={cn('flex min-w-0 max-w-28 items-center gap-1 whitespace-nowrap rounded-none px-1.5 py-1 hover:bg-accent sm:max-w-44 sm:px-2', onAccount && 'bg-accent font-medium')}
 					>
 						<span class="truncate">{session.user?.displayName ?? session.user?.orcidId ?? tr('nav_account')}</span>
 						<ChevronDownIcon class="size-3.5 shrink-0 text-muted-foreground" />
@@ -184,7 +184,7 @@
 			{/if}
 			<a
 				href="/settings"
-				class={cn('whitespace-nowrap rounded-none px-2 py-1 hover:bg-accent max-[360px]:hidden', page.url.pathname.startsWith('/settings') && 'bg-accent font-medium')}
+				class={cn('shrink-0 whitespace-nowrap rounded-none px-1.5 py-1 hover:bg-accent sm:px-2', page.url.pathname.startsWith('/settings') && 'bg-accent font-medium')}
 				title={tr('nav_settings')}
 				aria-label={tr('nav_settings')}
 			>

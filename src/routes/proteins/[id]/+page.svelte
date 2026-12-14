@@ -1081,12 +1081,12 @@
 					</div>
 				{/if}
 			</div>
-			<IssuePanel
-				entityType="protein"
-				entityId={protein.id}
-				onannotate={() => (tab = 'community')}
-			/>
 			<div class="flex flex-wrap items-center gap-2">
+				<IssuePanel
+					entityType="protein"
+					entityId={protein.id}
+					onannotate={() => (tab = 'community')}
+				/>
 				<PageTools />
 				<RecordActions
 					entityType="protein"
@@ -1096,12 +1096,6 @@
 					record={protein}
 					related={relatedActions}
 				/>
-				{#if session.signedIn}
-					<Button size="sm" variant="outline" onclick={() => (showAdd = true)}
-						>{tr('protein_add_sequence')}</Button
-					>
-					<Button size="sm" href="/submit/fold" variant="ghost">{tr('protein_predict_cta')}</Button>
-				{/if}
 			</div>
 		</div>
 

@@ -3211,5 +3211,8 @@
   "issue_add_validation": "Submit validation",
   "issue_add_species_data": "Add species data",
   "issue_add_contribution": "Add contribution",
-  "issue_request_access": "Apply for researcher access"
+  "issue_request_access": "Apply for researcher access",
+  "issue_menu_contribute": "Add / Contribute",
+  "issue_menu_curation": "Correct / Maintain",
+  "ci_copy_current": "Copy current"
 }

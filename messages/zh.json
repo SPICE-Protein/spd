@@ -3211,5 +3211,8 @@
   "issue_add_validation": "提交湿实验验证",
   "issue_add_species_data": "添加物种数据",
   "issue_add_contribution": "补充贡献",
-  "issue_request_access": "申请研究员权限"
+  "issue_request_access": "申请研究员权限",
+  "issue_menu_contribute": "添加与贡献",
+  "issue_menu_curation": "纠错与维护",
+  "ci_copy_current": "复制现值"
 }
